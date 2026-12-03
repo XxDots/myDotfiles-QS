@@ -99,7 +99,7 @@ PopupWindow {
         // Networks Card
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: root.wifiDevice && Networking.wifiEnabled ? 320 : 0
+            Layout.preferredHeight: networksCard.implicitHeight
             visible: root.wifiDevice && Networking.wifiEnabled
             radius: 8
             color: Theme.bg
@@ -107,6 +107,7 @@ PopupWindow {
             border.color: Theme.border
 
             ColumnLayout {
+                id: networksCard
                 anchors.fill: parent
                 anchors.margins: 8
                 spacing: 6
@@ -143,8 +144,9 @@ PopupWindow {
 
                 // Networks list
                 ListView {
+                    id: networkListView
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
+                    Layout.preferredHeight: Math.min(contentHeight, Theme.maxPopupHeight - 200)
                     clip: true
                     spacing: 2
                     model: root.wifiDevice ? root.wifiDevice.networks : null

@@ -41,4 +41,7 @@ Singleton {
     readonly property color accent: "#7aa2f7"
     readonly property color accentText: "#0e0f13"
     readonly property color warning: "#f7768e"
+
+    // Popup sizing
+    readonly property int maxPopupHeight: 480
 }
