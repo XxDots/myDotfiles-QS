@@ -10,14 +10,14 @@ PopupWindow {
     property var network
     property var onAccepted: (psk) => {}
     property var onRejected: () => {}
+    property var anchorWindow
 
     implicitWidth: 300
     implicitHeight: content.implicitHeight + 24
 
-    anchor.window: parentWindow
-    anchor.item: parentItem
-    anchor.edges: Edges.Top | Edges.Left
-    anchor.gravity: Edges.Bottom | Edges.Left
+    anchor.window: root.anchorWindow
+    anchor.edges: Edges.HorizontalCenter | Edges.Top
+    anchor.gravity: Edges.Bottom
 
     grabFocus: true
     visible: false

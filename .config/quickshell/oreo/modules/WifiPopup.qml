@@ -235,6 +235,7 @@ PopupWindow {
         if (dialog.status === Component.Ready) {
             const obj = dialog.createObject(root, {
                 network: network,
+                anchorWindow: root,
                 onAccepted: function(psk) {
                     network.connectWithPsk(psk);
                     passwordDialogOpen = false;
