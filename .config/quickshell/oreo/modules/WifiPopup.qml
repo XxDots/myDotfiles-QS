@@ -147,7 +147,7 @@ PopupWindow {
 
                 // No networks found
                 Text {
-                    visible: root.wifiDevice && !root.wifiDevice.scannerEnabled && root.wifiDevice.networks.length === 0
+                    visible: root.wifiDevice && !root.wifiDevice.scannerEnabled && root.wifiDevice.networks.values.length === 0
                     Layout.alignment: Qt.AlignHCenter
                     text: "No networks found"
                     color: Theme.muted
