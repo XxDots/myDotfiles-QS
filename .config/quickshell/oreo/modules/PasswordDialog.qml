@@ -121,16 +121,41 @@ Popup {
                     onClicked: root.close()
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize - 1
+                    background: Rectangle {
+                        radius: 4
+                        color: enabled ? Theme.surface : Theme.border
+                        border.width: 1
+                        border.color: Theme.border
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: enabled ? Theme.text : Theme.muted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize - 1
+                        font.bold: enabled
+                    }
                 }
 
                 Button {
                     Layout.fillWidth: true
                     text: submitting ? "Connecting…" : "Connect"
-                    highlighted: true
+                    flat: true
                     enabled: !submitting
                     onClicked: accept()
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize - 1
+                    background: Rectangle {
+                        radius: 4
+                        color: enabled ? Theme.accent : Theme.border
+                        border.width: 0
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: enabled ? Theme.accentText : Theme.muted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize - 1
+                        font.bold: enabled
+                    }
                 }
             }
         }
