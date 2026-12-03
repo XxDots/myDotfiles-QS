@@ -11,6 +11,7 @@ PopupWindow {
     property var wifiDevice
     property bool passwordDialogOpen: false
     property var panelWindow
+    property var enterpriseNotice
 
     implicitWidth: 320
     implicitHeight: content.implicitHeight + 24
@@ -47,7 +48,30 @@ PopupWindow {
             focusGrab.active = false;
             if (wifiDevice) wifiDevice.scannerEnabled = false;
             passwordDialogOpen = false;
+            enterpriseNotice = null;
         }
+    }
+
+    function isEnterprise(network) {
+        if (!network) return false;
+        const s = network.security;
+        return s === WifiSecurityType.WpaEap
+            || s === WifiSecurityType.Wpa2Eap
+            || s === WifiSecurityType.Wpa3SuiteB192
+            || s === WifiSecurityType.Leap;
+    }
+
+    function openNetworkSettings() {
+        Quickshell.execDetached([
+            "sh", "-c",
+            "command -v nm-connection-editor >/dev/null 2>&1 " +
+            "&& exec nm-connection-editor " +
+            "|| exec kitty -e nmtui"
+        ]);
+    }
+
+    function clearEnterpriseNotice() {
+        enterpriseNotice = null;
     }
 
     Rectangle {
@@ -142,6 +166,43 @@ PopupWindow {
                     }
                 }
 
+                // Enterprise notice banner
+                Rectangle {
+                    visible: root.enterpriseNotice !== null
+                    Layout.fillWidth: true
+                    height: 40
+                    radius: 6
+                    color: Theme.warning
+                    opacity: 0.15
+                    border.width: 1
+                    border.color: Theme.warning
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: [12, 6, 12, 6]
+                        spacing: 8
+
+                        Text {
+                            text: "⚠ Enterprise network — configure identity & certificate in Network Settings"
+                            color: Theme.warning
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize - 1
+                            wrapMode: Text.WordWrap
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Button {
+                            text: "Open Settings"
+                            flat: true
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize - 1
+                            font.bold: true
+                            onClicked: root.openNetworkSettings()
+                        }
+                    }
+                }
+
                 // Networks list
                 ListView {
                     id: networkListView
@@ -212,9 +273,7 @@ PopupWindow {
                 Layout.fillWidth: true
                 text: "Open Network Settings"
                 flat: true
-                onClicked: {
-                    Qt.openUrlExternally("systemsettings://network")
-                }
+                onClicked: root.openNetworkSettings()
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize - 1
             }
@@ -223,6 +282,11 @@ PopupWindow {
 
     function connectToNetwork(network) {
         if (!network || network.connected) return;
+
+        if (isEnterprise(network)) {
+            enterpriseNotice = network;
+            return;
+        }
 
         network.connect();
 
@@ -276,6 +340,7 @@ PopupWindow {
             readonly property bool isConnecting: network && network.stateChanging
             readonly property string signalIcon: network ? root.signalIconFor(network.signalStrength) : "󰤯"
             readonly property string securityIcon: network && network.security !== WifiSecurityType.Open ? "󰌾" : ""
+            readonly property bool isEnterprise: network && root.isEnterprise(network)
 
             // Network card background
             Rectangle {
@@ -314,11 +379,21 @@ PopupWindow {
 
                     // Security icon
                     Text {
-                        visible: securityIcon !== "" && !isConnected
+                        visible: securityIcon !== "" && !isConnected && !isEnterprise
                         text: securityIcon
                         color: Theme.muted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.iconSize - 2
+                    }
+
+                    // Enterprise badge
+                    Text {
+                        visible: isEnterprise && !isConnected
+                        text: "Enterprise"
+                        color: Theme.warning
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize - 1
+                        font.bold: true
                     }
 
                     // Connected badge
@@ -337,26 +412,26 @@ PopupWindow {
                         running: true
                     }
 
-                    // Connect/Disconnect button
+                    // Connect/Disconnect/Settings button
                     Button {
                         visible: !isConnecting
-                        text: isConnected ? "Disconnect" : "Connect"
-                        flat: !isConnected
-                        highlighted: !isConnected
-                        enabled: true
-                        onClicked: connectRequested(network)
+                        text: isConnected ? "Disconnect" : (isEnterprise ? "Settings…" : "Connect")
+                        flat: !isConnected && !isEnterprise
+                        highlighted: !isConnected && !isEnterprise
+                        enabled: !isConnected
+                        onClicked: isEnterprise ? root.openNetworkSettings() : connectRequested(network)
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize - 1
                         padding: 6
                         background: Rectangle {
                             radius: 4
-                            color: isConnected ? "transparent" : (parent.highlighted ? Theme.accent : Theme.bg)
+                            color: isConnected ? "transparent" : (parent.highlighted ? Theme.accent : (isEnterprise ? Theme.warning : Theme.bg))
                             border.width: isConnected ? 1 : 0
                             border.color: Theme.border
                         }
                         contentItem: Text {
                             text: parent.text
-                            color: isConnected ? Theme.muted : (parent.highlighted ? Theme.accentText : Theme.text)
+                            color: isConnected ? Theme.muted : (parent.highlighted ? Theme.accentText : (isEnterprise ? Theme.accentText : Theme.text))
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSize - 1
                             font.bold: !isConnected
