@@ -27,7 +27,7 @@ RowLayout {
     readonly property bool online: wifiConnected || wiredConnected
 
     readonly property string label: wifiConnected
-        ? (wifiDevice.connectedNetwork ? wifiDevice.connectedNetwork.name : wifiDevice.name)
+        ? (wifiDevice.activeAccessPoint ? wifiDevice.activeAccessPoint.name : (wifiDevice.connectedNetwork ? wifiDevice.connectedNetwork.name : wifiDevice.name))
         : (wiredConnected ? wiredDevice.name : "offline")
 
     // WiFi Popup
