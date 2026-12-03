@@ -260,6 +260,8 @@ PopupWindow {
             height: 52
 
             property var network: modelData
+            signal connectRequested(var network)
+            onConnectRequested: root.connectToNetwork(network)
 
             readonly property bool isConnected: network && network.connected
             readonly property bool isConnecting: network && network.stateChanging
@@ -333,7 +335,7 @@ PopupWindow {
                         flat: !isConnected
                         highlighted: !isConnected
                         enabled: true
-                        onClicked: root.connectToNetwork(network)
+                        onClicked: connectRequested(network)
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize - 1
                         padding: 6
