@@ -9,9 +9,9 @@ PopupWindow {
     id: root
 
     property var wifiDevice
-    property bool passwordDialogOpen: false
     property var panelWindow
-    property var enterpriseNotice
+    property var pendingNetwork: null
+    property var submitTimeout: null
 
     implicitWidth: 320
     implicitHeight: content.implicitHeight + 24
@@ -47,8 +47,7 @@ PopupWindow {
         } else {
             focusGrab.active = false;
             if (wifiDevice) wifiDevice.scannerEnabled = false;
-            passwordDialogOpen = false;
-            enterpriseNotice = null;
+            cancelPending();
         }
     }
 
@@ -70,8 +69,95 @@ PopupWindow {
         ]);
     }
 
-    function clearEnterpriseNotice() {
-        enterpriseNotice = null;
+    function cancelPending() {
+        if (pendingNetwork && (pendingNetwork.stateChanging || passwordDialog.submitting)) {
+            pendingNetwork.disconnect();
+        }
+        cleanupPending();
+    }
+
+    function cleanupPending() {
+        if (submitTimeout) {
+            submitTimeout.stop();
+            submitTimeout = null;
+        }
+        if (passwordDialog.visible) {
+            passwordDialog.close();
+        }
+        pendingNetwork = null;
+    }
+
+    function connectToNetwork(network) {
+        if (!network || network.connected) return;
+
+        if (isEnterprise(network)) {
+            enterpriseNotice = network;
+            return;
+        }
+
+        pendingNetwork = network;
+        network.connect();
+    }
+
+    function submitPsk(psk) {
+        if (!pendingNetwork) return;
+        passwordDialog.setSubmitting(true);
+
+        submitTimeout = Timer.singleShot(45000, function() {
+            if (pendingNetwork && passwordDialog.submitting) {
+                passwordDialog.setSubmitting(false);
+                passwordDialog.showError("Connection timed out");
+            }
+        });
+
+        pendingNetwork.connectWithPsk(psk);
+    }
+
+    function showPasswordDialog(network) {
+        if (!network || network.connected) return;
+
+        if (isEnterprise(network)) {
+            enterpriseNotice = network;
+            return;
+        }
+
+        pendingNetwork = network;
+        passwordDialog.network = network;
+        passwordDialog.open();
+    }
+
+    Connections {
+        target: root.pendingNetwork
+        onConnectionFailed: {
+            if (!pendingNetwork) return;
+
+            if (passwordDialog.visible) {
+                passwordDialog.setSubmitting(false);
+                if (reason === ConnectionFailReason.NoSecrets) {
+                    passwordDialog.showError("Wrong password, try again");
+                } else if (reason === ConnectionFailReason.WifiAuthTimeout || reason === ConnectionFailReason.WifiClientFailed) {
+                    passwordDialog.showError("Connection failed — check password");
+                } else {
+                    passwordDialog.showError("Connection failed: " + ConnectionFailReason.toString(reason));
+                }
+            } else if (reason === ConnectionFailReason.NoSecrets) {
+                showPasswordDialog(pendingNetwork);
+            }
+        }
+        onConnectedChanged: {
+            if (pendingNetwork && pendingNetwork.connected) {
+                cleanupPending();
+            }
+        }
+    }
+
+    // Password Dialog (inline Popup)
+    PasswordDialog {
+        id: passwordDialog
+        parent: bg
+        anchors.centerIn: parent
+        onAccepted: root.submitPsk
+        onRejected: root.cancelPending
     }
 
     Rectangle {
@@ -168,7 +254,7 @@ PopupWindow {
 
                 // Enterprise notice banner
                 Rectangle {
-                    visible: root.enterpriseNotice !== null
+                    visible: enterpriseNotice !== null
                     Layout.fillWidth: true
                     height: 40
                     radius: 6
@@ -277,49 +363,6 @@ PopupWindow {
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize - 1
             }
-        }
-    }
-
-    function connectToNetwork(network) {
-        if (!network || network.connected) return;
-
-        if (isEnterprise(network)) {
-            enterpriseNotice = network;
-            return;
-        }
-
-        network.connect();
-
-        const handler = function(reason) {
-            if (reason === ConnectionFailReason.NoSecrets && network.security !== WifiSecurityType.Open) {
-                network.connectionFailed.disconnect(handler);
-                showPasswordDialog(network);
-            }
-        };
-        network.connectionFailed.connect(handler);
-    }
-
-    function showPasswordDialog(network) {
-        if (passwordDialogOpen) return;
-        passwordDialogOpen = true;
-
-        const dialog = Qt.createComponent("PasswordDialog.qml");
-        if (dialog.status === Component.Ready) {
-            const obj = dialog.createObject(root, {
-                network: network,
-                anchorWindow: root,
-                onAccepted: function(psk) {
-                    network.connectWithPsk(psk);
-                    passwordDialogOpen = false;
-                },
-                onRejected: function() {
-                    passwordDialogOpen = false;
-                }
-            });
-            if (obj) obj.open();
-        } else if (dialog.status === Component.Error) {
-            console.error("PasswordDialog error:", dialog.errorString());
-            passwordDialogOpen = false;
         }
     }
 
@@ -448,4 +491,6 @@ PopupWindow {
         if (strength >= 0.25) return "󰤢";
         return "󰤟";
     }
+
+    property var enterpriseNotice
 }
