@@ -15,11 +15,17 @@ PopupWindow {
     implicitWidth: 320
     implicitHeight: content.implicitHeight + 24
 
-    // Use traditional Popup positioning (parentWindow + relativeX/Y)
-    // Avoids anchor system bug: ReferenceError: anchorItem is not defined
-    parentWindow: root.panelWindow
-    relativeX: root.panelWindow ? (root.panelWindow.width - width) / 2 : 0
-    relativeY: root.panelWindow ? root.panelWindow.height : 0
+    // Modern anchor-based positioning (centered below panel window)
+    anchor.window: root.panelWindow
+    anchor.item: root.panelWindow ? root.panelWindow.contentItem : undefined
+    anchor.rect: root.panelWindow ? Qt.rect(
+        (root.panelWindow.width - width) / 2,
+        root.panelWindow.height,
+        width,
+        height
+    ) : Qt.rect(0, 0, 1, 1)
+    anchor.edges: Edges.HorizontalCenter | Edges.Top
+    anchor.gravity: Edges.Bottom
 
     grabFocus: true
     visible: false
