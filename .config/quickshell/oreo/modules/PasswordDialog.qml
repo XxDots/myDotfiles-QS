@@ -11,6 +11,7 @@ Popup {
     property bool submitting: false
 
     width: 300
+    implicitHeight: content.implicitHeight + 24
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -26,9 +27,7 @@ Popup {
     }
 
     onClosed: {
-        if (!submitting) {
-            onRejected();
-        }
+        onRejected();
     }
 
     Rectangle {

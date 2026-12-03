@@ -11,7 +11,7 @@ PopupWindow {
     property var wifiDevice
     property var panelWindow
     property var pendingNetwork: null
-    property var submitTimeout: null
+    property var enterpriseNotice: null
 
     implicitWidth: 320
     implicitHeight: content.implicitHeight + 24
@@ -37,6 +37,18 @@ PopupWindow {
         windows: [root]
         onCleared: {
             root.visible = false;
+        }
+    }
+
+    Timer {
+        id: submitTimer
+        interval: 45000
+        repeat: false
+        onTriggered: {
+            if (pendingNetwork && passwordDialog.submitting) {
+                passwordDialog.setSubmitting(false);
+                passwordDialog.showError("Connection timed out");
+            }
         }
     }
 
@@ -77,14 +89,14 @@ PopupWindow {
     }
 
     function cleanupPending() {
-        if (submitTimeout) {
-            submitTimeout.stop();
-            submitTimeout = null;
+        if (submitTimer.running) {
+            submitTimer.stop();
         }
         if (passwordDialog.visible) {
             passwordDialog.close();
         }
         pendingNetwork = null;
+        enterpriseNotice = null;
     }
 
     function connectToNetwork(network) {
@@ -102,13 +114,7 @@ PopupWindow {
     function submitPsk(psk) {
         if (!pendingNetwork) return;
         passwordDialog.setSubmitting(true);
-
-        submitTimeout = Timer.singleShot(45000, function() {
-            if (pendingNetwork && passwordDialog.submitting) {
-                passwordDialog.setSubmitting(false);
-                passwordDialog.showError("Connection timed out");
-            }
-        });
+        submitTimer.start();
 
         pendingNetwork.connectWithPsk(psk);
     }
@@ -491,6 +497,4 @@ PopupWindow {
         if (strength >= 0.25) return "󰤢";
         return "󰤟";
     }
-
-    property var enterpriseNotice
 }

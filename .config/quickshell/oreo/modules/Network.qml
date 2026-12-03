@@ -27,7 +27,13 @@ RowLayout {
     readonly property bool online: wifiConnected || wiredConnected
 
     readonly property string label: wifiConnected
-        ? (wifiDevice.activeAccessPoint ? wifiDevice.activeAccessPoint.name : (wifiDevice.connectedNetwork ? wifiDevice.connectedNetwork.name : wifiDevice.name))
+        ? (() => {
+            const nets = wifiDevice.networks.values;
+            for (let i = 0; i < nets.length; ++i) {
+                if (nets[i].connected) return nets[i].name;
+            }
+            return wifiDevice.activeAccessPoint ? wifiDevice.activeAccessPoint.name : (wifiDevice.connectedNetwork ? wifiDevice.connectedNetwork.name : wifiDevice.name);
+        })()
         : (wiredConnected ? wiredDevice.name : "offline")
 
     // WiFi Popup
