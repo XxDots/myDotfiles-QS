@@ -27,7 +27,7 @@ RowLayout {
     readonly property bool online: wifiConnected || wiredConnected
 
     readonly property string label: wifiConnected
-        ? wifiDevice.name
+        ? (wifiDevice.connectedNetwork ? wifiDevice.connectedNetwork.name : wifiDevice.name)
         : (wiredConnected ? wiredDevice.name : "offline")
 
     // WiFi Popup
@@ -49,7 +49,7 @@ RowLayout {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: root.wifiDevice ? (root.wifiConnected ? "󰤨" : "󰤮") : (root.wiredDevice ? "󰈀" : "󰤮")
-            color: root.online ? Theme.text : Theme.muted
+            color: root.wifiConnected ? Theme.text : (root.wiredConnected ? Theme.text : Theme.muted)
             font.family: Theme.fontFamily
             font.pixelSize: Theme.iconSize
         }
