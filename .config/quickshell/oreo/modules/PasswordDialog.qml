@@ -11,7 +11,7 @@ Popup {
     property bool submitting: false
 
     width: 300
-    implicitHeight: content.implicitHeight + 24
+    implicitHeight: formLayout.implicitHeight + 24
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -22,7 +22,7 @@ Popup {
             submitting = false;
             clearError();
             passwordField.text = "";
-            passwordField.forceActiveFocus();
+            Qt.callLater(function() { passwordField.forceActiveFocus(); });
         }
     }
 
@@ -39,6 +39,7 @@ Popup {
         border.color: Theme.border
 
         ColumnLayout {
+            id: formLayout
             anchors.fill: parent
             anchors.margins: 12
             spacing: 12
@@ -69,7 +70,10 @@ Popup {
                     border.width: 1
                     border.color: passwordField.focus ? Theme.accent : Theme.border
                 }
-                padding: [8, 10]
+                leftPadding: 8
+                rightPadding: 8
+                topPadding: 10
+                bottomPadding: 10
                 selectByMouse: true
                 Keys.onReturnPressed: accept()
                 Keys.onEscapePressed: root.close()

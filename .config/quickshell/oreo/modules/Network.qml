@@ -32,7 +32,7 @@ RowLayout {
             for (let i = 0; i < nets.length; ++i) {
                 if (nets[i].connected) return nets[i].name;
             }
-            return wifiDevice.activeAccessPoint ? wifiDevice.activeAccessPoint.name : (wifiDevice.connectedNetwork ? wifiDevice.connectedNetwork.name : wifiDevice.name);
+            return wifiDevice.name;
         })()
         : (wiredConnected ? wiredDevice.name : "offline")
 

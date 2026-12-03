@@ -72,6 +72,14 @@ PopupWindow {
             || s === WifiSecurityType.Leap;
     }
 
+    function isPersonal(network) {
+        if (!network) return false;
+        const s = network.security;
+        return s === WifiSecurityType.WpaPsk
+            || s === WifiSecurityType.Wpa2Psk
+            || s === WifiSecurityType.Sae;
+    }
+
     function openNetworkSettings() {
         Quickshell.execDetached([
             "sh", "-c",
@@ -92,11 +100,11 @@ PopupWindow {
         if (submitTimer.running) {
             submitTimer.stop();
         }
+        pendingNetwork = null;
+        enterpriseNotice = null;
         if (passwordDialog.visible) {
             passwordDialog.close();
         }
-        pendingNetwork = null;
-        enterpriseNotice = null;
     }
 
     function connectToNetwork(network) {
@@ -104,6 +112,11 @@ PopupWindow {
 
         if (isEnterprise(network)) {
             enterpriseNotice = network;
+            return;
+        }
+
+        if (isPersonal(network) && !network.known) {
+            showPasswordDialog(network);
             return;
         }
 
@@ -144,7 +157,7 @@ PopupWindow {
                 } else if (reason === ConnectionFailReason.WifiAuthTimeout || reason === ConnectionFailReason.WifiClientFailed) {
                     passwordDialog.showError("Connection failed — check password");
                 } else {
-                    passwordDialog.showError("Connection failed: " + ConnectionFailReason.toString(reason));
+                    passwordDialog.showError("Connection failed (reason " + reason + ")");
                 }
             } else if (reason === ConnectionFailReason.NoSecrets) {
                 showPasswordDialog(pendingNetwork);
@@ -184,7 +197,7 @@ PopupWindow {
         // Header Card: WiFi title + rounded toggle
         Rectangle {
             Layout.fillWidth: true
-            height: 48
+            Layout.preferredHeight: 48
             radius: 8
             color: Theme.bg
             border.width: 1
@@ -192,7 +205,10 @@ PopupWindow {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: [12, 8, 12, 8]
+                anchors.leftMargin: 12
+                anchors.topMargin: 8
+                anchors.rightMargin: 12
+                anchors.bottomMargin: 8
 
                 Text {
                     text: "WiFi"
@@ -233,18 +249,18 @@ PopupWindow {
                     Layout.fillWidth: true
 
                     Text {
-                        text: root.wifiDevice && root.wifiDevice.scannerEnabled ? "󰡰 Scanning..." : "󰤨 Available Networks"
+                        text: root.wifiDevice && root.wifiDevice.networks.values.length === 0 ? "󰡰 Scanning..." : "󰤨 Available Networks"
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
                         font.bold: true
-                        color: root.wifiDevice && root.wifiDevice.scannerEnabled ? Theme.accent : Theme.text
+                        color: root.wifiDevice && root.wifiDevice.networks.values.length === 0 ? Theme.accent : Theme.text
                     }
 
                     Item { Layout.fillWidth: true }
 
                     // Rescan button
                     Button {
-                        visible: root.wifiDevice && !root.wifiDevice.scannerEnabled
+                        visible: root.wifiDevice
                         text: "󰑓 Rescan"
                         flat: true
                         onClicked: {
@@ -262,7 +278,7 @@ PopupWindow {
                 Rectangle {
                     visible: enterpriseNotice !== null
                     Layout.fillWidth: true
-                    height: 40
+                    Layout.preferredHeight: 40
                     radius: 6
                     color: Theme.warning
                     opacity: 0.15
@@ -271,7 +287,10 @@ PopupWindow {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.margins: [12, 6, 12, 6]
+                        anchors.leftMargin: 12
+                        anchors.topMargin: 6
+                        anchors.rightMargin: 12
+                        anchors.bottomMargin: 6
                         spacing: 8
 
                         Text {
@@ -308,7 +327,7 @@ PopupWindow {
 
                 // No networks found
                 Text {
-                    visible: root.wifiDevice && !root.wifiDevice.scannerEnabled && root.wifiDevice.networks.values.length === 0
+                    visible: root.wifiDevice && root.wifiDevice.networks.values.length === 0
                     Layout.alignment: Qt.AlignHCenter
                     text: "No networks found"
                     color: Theme.muted
@@ -321,7 +340,7 @@ PopupWindow {
         // Disabled state card
         Rectangle {
             Layout.fillWidth: true
-            height: 60
+            Layout.preferredHeight: 60
             visible: !Networking.wifiEnabled
             radius: 8
             color: Theme.bg
@@ -395,7 +414,8 @@ PopupWindow {
             Rectangle {
                 id: netCard
                 anchors.fill: parent
-                anchors.margins: [0, 1, 0, 1]
+                anchors.topMargin: 1
+                anchors.bottomMargin: 1
                 radius: 6
                 color: isConnected ? Theme.accent : Theme.surface
                 border.width: isConnected ? 0 : 1
@@ -404,7 +424,10 @@ PopupWindow {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: [12, 8, 12, 8]
+                    anchors.leftMargin: 12
+                    anchors.topMargin: 8
+                    anchors.rightMargin: 12
+                    anchors.bottomMargin: 8
                     spacing: 10
 
                     // Signal icon
