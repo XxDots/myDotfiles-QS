@@ -16,6 +16,7 @@ Popup {
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     padding: 0
+    background: null
 
     onVisibleChanged: {
         if (visible) {
