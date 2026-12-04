@@ -37,8 +37,13 @@ PopupWindow {
         name: "Toggle App Launcher"
         triggerDescription: "SUPER + A"
         onPressed: {
+            console.log("AppLauncherLeft: shortcut fired, toggling visible");
             root.visible = !root.visible;
         }
+    }
+
+    Component.onCompleted: {
+        console.log("AppLauncherLeft: component loaded, visible=", visible);
     }
 
     HyprlandFocusGrab {
@@ -50,6 +55,7 @@ PopupWindow {
     }
 
     onVisibleChanged: {
+        console.log("AppLauncherLeft: visible changed to", visible);
         if (visible) {
             focusGrab.active = true;
             searchField.text = "";
