@@ -15,11 +15,18 @@ Singleton {
     readonly property int pillPadding: 14
     readonly property int itemSpacing: 6
 
-    // Panel corner radii (convex / rounded out = "red out", consistent across all panels)
+    // Panel corner radii
+    // Convex (rounded out / "red out") = corner bulges outward from panel
+    // Concave (rounded in / "green in") = corner curves inward into panel
+    // Outer corners (touching screen edge) = convex; inner corners (facing center) = concave
     readonly property int panelRadius: 16
     readonly property int cardRadius: 10
     readonly property int itemRadius: 8
     readonly property int buttonRadius: 6
+
+    // Corner style flags: true = convex (out), false = concave (in)
+    readonly property bool cornerConvex: true
+    readonly property bool cornerConcave: false
 
     // Workspaces (dots)
     readonly property int workspaceDotSize: 6

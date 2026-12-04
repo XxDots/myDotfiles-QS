@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -196,11 +197,72 @@ PanelWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: Theme.panelRadius
+        // Mixed corners: bottom convex (screen edge), top concave (facing center)
         clip: true
         color: Theme.bg
         border.width: 1
         border.color: Theme.border
+        layer.enabled: true
+        layer.effect: Shape {
+            width: root.width
+            height: root.height
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillColor: "white"
+
+                startX: Theme.panelRadius
+                startY: 0
+
+                // Top edge to top-right area
+                PathLine { x: root.width - Theme.panelRadius; y: 0 }
+
+                // Top-right: concave (facing center)
+                PathArc {
+                    x: root.width
+                    y: Theme.panelRadius
+                    radiusX: Theme.panelRadius
+                    radiusY: Theme.panelRadius
+                    direction: PathArc.Counterclockwise
+                }
+
+                // Right edge down
+                PathLine { x: root.width; y: root.height - Theme.panelRadius }
+
+                // Bottom-right: convex (screen bottom edge)
+                PathArc {
+                    x: root.width - Theme.panelRadius
+                    y: root.height
+                    radiusX: Theme.panelRadius
+                    radiusY: Theme.panelRadius
+                    direction: PathArc.Clockwise
+                }
+
+                // Bottom edge to bottom-left area
+                PathLine { x: Theme.panelRadius; y: root.height }
+
+                // Bottom-left: convex (screen bottom edge)
+                PathArc {
+                    x: 0
+                    y: root.height - Theme.panelRadius
+                    radiusX: Theme.panelRadius
+                    radiusY: Theme.panelRadius
+                    direction: PathArc.Clockwise
+                }
+
+                // Left edge up
+                PathLine { x: 0; y: Theme.panelRadius }
+
+                // Top-left: concave (facing center)
+                PathArc {
+                    x: Theme.panelRadius
+                    y: 0
+                    radiusX: Theme.panelRadius
+                    radiusY: Theme.panelRadius
+                    direction: PathArc.Counterclockwise
+                }
+            }
+        }
     }
 
     ColumnLayout {
