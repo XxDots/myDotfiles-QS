@@ -17,13 +17,14 @@ PanelWindow {
     implicitWidth: panelWidth
     implicitHeight: root.screen ? root.screen.height : 768
 
-    // PanelWindow configuration for left sidebar
+    // PanelWindow configuration for left sidebar - use PanelWindow anchors with negative top margin
+    // to compensate for bar's exclusiveZone (10) + bar's margins.top (8) = 18px
     exclusiveZone: 0
     exclusionMode: ExclusionMode.Ignore
     anchors.left: true
     anchors.top: true
     anchors.bottom: true
-    margins.top: 0
+    margins.top: -18
     margins.left: 0
     margins.bottom: 0
     margins.right: 0
@@ -32,20 +33,23 @@ PanelWindow {
     visible: false
     color: "transparent"
 
-    // Override layer to "overlay" to sit above top-layer panels (bar)
-    WlrLayershell.layer: WlrLayer.Overlay
+    // WlrLayershell configuration - use Background layer
+    WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "quickshell-applauncher"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.focusable: true
 
-    // Global shortcut: Super + A to toggle (bound in Hyprland config)
+    // Global shortcut: Super + A to toggle (triggered via Hyprland globalshortcut dispatcher)
     GlobalShortcut {
         id: toggleShortcut
         name: "Toggle App Launcher"
+        appid: "quickshell-applauncher"
         triggerDescription: "SUPER + A"
         onPressed: {
-            console.log("AppLauncherLeft: shortcut fired, toggling visible");
-            root.visible = !root.visible;
+            console.log("AppLauncherLeft: GlobalShortcut fired, toggling visible");
+            Qt.callLater(function() {
+                root.visible = !root.visible;
+            });
         }
     }
 
@@ -60,9 +64,14 @@ PanelWindow {
         }
         
         // Define callable functions
+        // Note: toggle uses explicit show/hide to work around layer surface remapping bug
         function toggle() {
             console.log("AppLauncherLeft: IPC toggle() called, current visible=", root.visible);
-            root.visible = !root.visible;
+            if (root.visible) {
+                root.visible = false;
+            } else {
+                root.visible = true;
+            }
             console.log("AppLauncherLeft: IPC toggle() new visible=", root.visible);
         }
         
@@ -74,6 +83,55 @@ PanelWindow {
         function hide() {
             console.log("AppLauncherLeft: IPC hide() called");
             root.visible = false;
+        }
+    }
+
+    // Process for scanning .desktop files
+    Process {
+        id: appScanner
+        command: ["/home/oreo/.local/bin/scan-desktop-apps"]
+        workingDirectory: "/home/oreo"
+        
+        stdout: StdioCollector {
+            id: appScannerCollector
+            waitForEnd: true
+        }
+        
+        onStarted: {
+            console.log("AppLauncherLeft: scanner process started");
+        }
+        
+        onExited: {
+            console.log("AppLauncherLeft: scanner process exited");
+            console.log("AppLauncherLeft: scanner output length:", appScannerCollector.text ? appScannerCollector.text.length : 0);
+            if (appScannerCollector.text && appScannerCollector.text.length > 0) {
+                console.log("AppLauncherLeft: scanner output preview:", appScannerCollector.text.substring(0, 200));
+                try {
+                    const parsed = JSON.parse(appScannerCollector.text);
+                    const apps = [];
+                    for (let i = 0; i < parsed.length; ++i) {
+                        const app = parsed[i];
+                        apps.push({
+                            name: app.name || "Unknown",
+                            icon: app.icon || "application-x-executable",
+                            exec: app.exec || "",
+                            id: app.id || ""
+                        });
+                    }
+                    apps.sort(function(a, b) {
+                        return (a.name || "").localeCompare(b.name || "");
+                    });
+                    console.log("AppLauncherLeft: loaded", apps.length, "applications from script");
+                    root.appList = apps;
+                } catch (e) {
+                    console.log("AppLauncherLeft: failed to parse scanner output:", e);
+                    console.log("AppLauncherLeft: raw output:", appScannerCollector.text);
+                    root.appList = [];
+                }
+            } else {
+                console.log("AppLauncherLeft: scanner output empty");
+                root.appList = [];
+            }
         }
     }
 
@@ -106,33 +164,15 @@ PanelWindow {
     property string searchText: ""
     property var appList: []  // loaded app objects: { name, icon, exec, id }
 
-    // Load applications from .desktop files
+    // Load applications from .desktop files using external script
     function loadApplications() {
-        const apps = [];
-
-        // Use Quickshell's DesktopEntries if available
-        if (Quickshell.desktopEntries && Quickshell.desktopEntries.applications) {
-            const entries = Quickshell.desktopEntries.applications;
-            for (let i = 0; i < entries.length; ++i) {
-                const e = entries[i];
-                if (e && !e.noDisplay) {
-                    apps.push({
-                        name: e.name || e.id || "Unknown",
-                        icon: e.icon || "application-x-executable",
-                        exec: e.execString || e.command || "",
-                        id: e.id || ""
-                    });
-                }
-            }
+        if (appScanner) {
+            console.log("AppLauncherLeft: starting scanner process");
+            appScanner.running = true;
+        } else {
+            console.log("AppLauncherLeft: appScanner not available");
+            root.appList = [];
         }
-
-        // Sort by name
-        apps.sort(function(a, b) {
-            return (a.name || "").localeCompare(b.name || "");
-        });
-
-        console.log("AppLauncherLeft: loaded", apps.length, "applications");
-        root.appList = apps;
     }
 
     function launchApp(app) {
