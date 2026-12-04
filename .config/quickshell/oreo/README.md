@@ -1,0 +1,105 @@
+# Quickshell `oreo` — Dynamic Island Bar
+
+Konfigurasi Quickshell untuk desktop Hyprland.
+
+## Deskripsi
+
+- **Desktop**: Hyprland 0.57.2 (Lua config) + Quickshell 0.3.2
+- **Nama config**: `oreo`
+- **Jalankan manual**:
+  - `qs -c oreo`
+  - `qs -n -c oreo` — `-n` = no-duplicate (tidak menjalankan instance kedua)
+- **Autostart**: `/home/oreo/myHyprland/autostart.lua` baris 19–21
+  ```lua
+  hl.on("hyprland.start", function()
+      hl.exec_cmd("qs -n -c oreo")
+  end)
+  ```
+- **Repo dotfiles**: `~/Documents/myDotfiles-QS`
+
+## Tombol pintas
+
+| Keybind | Aksi |
+|---------|------|
+| `Super + A` | **AppLauncherLeft** — sidebar kiri, 34 aplikasi dari file `.desktop` |
+| `Super + V` | **ClipboardBottom** — panel bawah tengah, riwayat `cliphist` |
+
+Keybind didaftarkan di `/home/oreo/myHyprland/keybinds.lua` dan memanggil
+`~/.local/bin/toggle-applauncher` / `~/.local/bin/toggle-clipboard`.
+Kedua wrapper memulihkan `WAYLAND_DISPLAY`/`XDG_RUNTIME_DIR` sebelum memanggil
+`qs ipc`, karena environment `exec_cmd` Hyprland tidak selalu membawanya.
+
+## Daftar modul
+
+| Modul | Lokasi | Keterangan |
+|-------|--------|------------|
+| Workspaces | Bar kiri | Dot indikator workspace aktif (dot aktif memanjang) |
+| ActiveWindow | Bar tengah kiri | Judul window aktif (elips) |
+| Clock | Bar tengah atas | Jam + tanggal |
+| Tray | Bar kanan | Ikon system tray |
+| Volume | Bar kanan | Popup slider + mute |
+| Network (WiFi) | Bar kanan | Popup SSID + dialog password + fallback enterprise |
+| Bluetooth | Bar kanan | Popup perangkat + Connect/Disconnect/Pair |
+| Battery | Bar kanan | Popup persentase + state + waktu tersisa |
+| AppLauncherLeft | `Super + A` | Sidebar kiri full-height |
+| ClipboardBottom | `Super + V` | Panel bawah tengah, riwayat `cliphist` |
+
+Bar adalah satu pill terpusat yang **hover-expand**: saat tidak di-hover hanya jam
+yang tampil; saat di-hover seluruh modul muncul.
+
+## Warna theme (`modules/Theme.qml`)
+
+| Token | Nilai |
+|-------|-------|
+| `bg` | `#0e0f13` |
+| `surface` | `#15171d` |
+| `border` | `#1c1e26` |
+| `text` | `#d7dae0` |
+| `muted` | `#8a8f98` |
+| `accent` | `#7aa2f7` |
+| `warning` | `#f7768e` |
+
+## Font
+
+- **MesloLGL Nerd Font** — dipakai lewat `Theme.fontFamily` (termasuk ikon Nerd Font).
+
+## Catatan masalah terkait
+
+- **Qt mismatch**: Quickshell dibangun dengan Qt 6.12.0, sistem memakai Qt 6.12.1.
+  Peringatan ini *pre-existing* dan tidak terkait kode config.
+- **Panel overlays**: `AppLauncherLeft` dan `ClipboardBottom` memakai
+  `PanelWindow` + `WlrLayershell` layer `Overlay`, sehingga tidak tertutup
+  jendela normal.
+- **IPC**: `show()` / `hide()` via IPC bekerja penuh:
+  ```bash
+  qs -c oreo ipc call appLauncher toggle
+  qs -c oreo ipc call clipboardBottom toggle
+  ```
+  Toggle dari keybind menggunakan dispatcher `exec_cmd` Hyprland.
+- **Ikon aplikasi**: `AppLauncherLeft` menangani tiga bentuk ikon — path file
+  absolut dari scanner, nama theme icon (`Quickshell.iconPath`), dan glyph
+  fallback bila ikon tidak ditemukan.
+- **Clipboard**: item dihapus lewat stdin (`printf '%s' <id> | cliphist delete`),
+  dan paste memakai `cliphist decode <id> | wl-copy` agar isi asli (termasuk
+  konten biner) tetap utuh.
+
+## File utama
+
+- `shell.qml` — shell root + `Variants` per screen
+- `Bar.qml` — dynamic island + semua modul bar
+- `modules/WifiPopup.qml` — popup WiFi lengkap
+- `modules/AppLauncherLeft.qml` — sidebar launcher kiri
+- `modules/ClipboardBottom.qml` — panel clipboard bawah tengah
+- `modules/Theme.qml` — warna dan ukuran tema
+
+## Screenshot
+
+Lihat direktori [`screenshots/`](../../../screenshots/) di repo dotfiles:
+
+- `bar.png` — bar dengan seluruh modul (expanded)
+- `wifi-popup.png` — popup WiFi + daftar SSID
+- `wifi-password.png` — dialog password WiFi
+- `app-launcher.png` — sidebar AppLauncherLeft
+- `clipboard.png` — panel ClipboardBottom
+
+> SSID pada screenshot WiFi disamarkan (pixelated) untuk privasi.
