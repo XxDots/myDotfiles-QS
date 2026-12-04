@@ -10,15 +10,16 @@ import Quickshell.Wayland._WlrLayerShell
 PanelWindow {
     id: root
 
+    // ========================================================================
+    // FRONTEND — UI / Layout properties
+    // ========================================================================
     property var screen
 
-    // Fixed width, fixed height (not fullscreen) — matches Image 1 design
     property int panelWidth: 240
-    property int panelHeight: 420
+    property int panelHeight: 640
     implicitWidth: panelWidth
     implicitHeight: panelHeight
 
-    // PanelWindow configuration for left sidebar — fixed height with top/bottom margins
     exclusiveZone: 0
     exclusionMode: ExclusionMode.Ignore
     anchors.left: true
@@ -32,165 +33,22 @@ PanelWindow {
     visible: false
     color: "transparent"
 
-    // Layer shell configuration - Overlay so the sidebar is above normal windows
+    // Layer shell — Overlay so the sidebar is above normal windows
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-applauncher"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.focusable: true
 
-    // IPC handler for external toggle (via qs ipc call)
-    IpcHandler {
-        id: ipcHandler
-        target: "appLauncher"
-        enabled: true
-        Component.onCompleted: {
-            console.log("AppLauncherLeft: IpcHandler registered, target=appLauncher");
-            console.log("AppLauncherLeft: IpcHandler functions registered: toggle, show, hide");
-        }
-        
-        // Define callable functions
-        // Note: toggle uses explicit show/hide to work around layer surface remapping bug
-        function toggle() {
-            console.log("AppLauncherLeft: IPC toggle() called, current visible=", root.visible);
-            if (root.visible) {
-                root.visible = false;
-            } else {
-                root.visible = true;
-            }
-            console.log("AppLauncherLeft: IPC toggle() new visible=", root.visible);
-        }
-        
-        function show() {
-            console.log("AppLauncherLeft: IPC show() called");
-            root.visible = true;
-        }
-        
-        function hide() {
-            console.log("AppLauncherLeft: IPC hide() called");
-            root.visible = false;
-        }
-    }
+    // ========================================================================
+    // FRONTEND — Visual elements (background shape + content)
+    // ========================================================================
 
-    // Process for scanning .desktop files
-    Process {
-        id: appScanner
-        command: ["/home/oreo/.local/bin/scan-desktop-apps"]
-        workingDirectory: "/home/oreo"
-        
-        stdout: StdioCollector {
-            id: appScannerCollector
-            waitForEnd: true
-        }
-        
-        onStarted: {
-            console.log("AppLauncherLeft: scanner process started");
-        }
-        
-        onExited: function(exitCode) {
-            console.log("AppLauncherLeft: scanner process exited");
-            console.log("AppLauncherLeft: scanner output length:", appScannerCollector.text ? appScannerCollector.text.length : 0);
-            if (appScannerCollector.text && appScannerCollector.text.length > 0) {
-                console.log("AppLauncherLeft: scanner output preview:", appScannerCollector.text.substring(0, 200));
-                try {
-                    const parsed = JSON.parse(appScannerCollector.text);
-                    const apps = [];
-                    for (let i = 0; i < parsed.length; ++i) {
-                        const app = parsed[i];
-                        apps.push({
-                            name: app.name || "Unknown",
-                            icon: app.icon || "application-x-executable",
-                            exec: app.exec || "",
-                            id: app.id || ""
-                        });
-                    }
-                    apps.sort(function(a, b) {
-                        return (a.name || "").localeCompare(b.name || "");
-                    });
-                    console.log("AppLauncherLeft: loaded", apps.length, "applications from script");
-                    root.appList = apps;
-                } catch (e) {
-                    console.log("AppLauncherLeft: failed to parse scanner output:", e);
-                    console.log("AppLauncherLeft: raw output:", appScannerCollector.text);
-                    root.appList = [];
-                }
-            } else {
-                console.log("AppLauncherLeft: scanner output empty");
-                root.appList = [];
-            }
-        }
-    }
-
-    Component.onCompleted: {
-        console.log("AppLauncherLeft: component loaded, visible=", visible);
-    }
-
-    HyprlandFocusGrab {
-        id: focusGrab
-        windows: [root]
-        onCleared: {
-            root.visible = false;
-        }
-    }
-
-    onVisibleChanged: {
-        console.log("AppLauncherLeft: visible changed to", visible);
-        if (visible) {
-            focusGrab.active = true;
-            searchField.text = "";
-            root.searchText = "";
-            loadApplications();
-            Qt.callLater(function() { searchField.forceActiveFocus(); });
-        } else {
-            focusGrab.active = false;
-        }
-    }
-
-    // --- Search ---
-    property string searchText: ""
-    property var appList: []  // loaded app objects: { name, icon, exec, id }
-
-    // Load applications from .desktop files using external script
-    function loadApplications() {
-        if (appScanner) {
-            console.log("AppLauncherLeft: starting scanner process");
-            appScanner.running = true;
-        } else {
-            console.log("AppLauncherLeft: appScanner not available");
-            root.appList = [];
-        }
-    }
-
-    function launchApp(app) {
-        if (!app) return;
-        if (app.exec) {
-            // Parse exec string - remove field codes like %f %u etc
-            const cmd = app.exec.replace(/%[fFuUdDnNickvm]/g, "").trim();
-            if (cmd) {
-                console.log("AppLauncherLeft: launching", cmd);
-                Quickshell.execDetached(["sh", "-c", cmd]);
-            }
-        }
-        root.visible = false;
-    }
-
-    readonly property var filteredApps: (function() {
-        const list = root.appList || [];
-        const search = searchText.toLowerCase();
-        if (search === "") return list;
-        const result = [];
-        for (let i = 0; i < list.length; ++i) {
-            const a = list[i];
-            if (a && a.name && a.name.toLowerCase().includes(search)) {
-                result.push(a);
-            }
-        }
-        return result;
-    })()
-
+    // Panel background with mixed concave/convex corners
+    // Left side (screen edge)  = convex / out / merah
+    // Right side (facing center) = concave / in / hijau
     Rectangle {
         id: bg
         anchors.fill: parent
-        // Mixed corners: left side convex (screen edge), right side concave (facing center)
         clip: true
         color: Theme.surface
         border.width: 0
@@ -201,7 +59,7 @@ PanelWindow {
             ShapePath {
                 strokeWidth: 0
                 strokeColor: "transparent"
-                fillColor: "white"
+                fillColor: Theme.bg
 
                 startX: Theme.panelRadius
                 startY: 0
@@ -257,7 +115,7 @@ PanelWindow {
         }
     }
 
-    // Right-side rounded edge overlay (top-right & bottom-right)
+    // Right-side rounded edge overlay
     Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
@@ -266,6 +124,7 @@ PanelWindow {
         color: Theme.surface
     }
 
+    // Main content column
     ColumnLayout {
         id: content
         anchors.fill: parent
@@ -338,7 +197,7 @@ PanelWindow {
             readonly property string iconSource: {
                 const icon = app.icon || "";
                 if (icon === "") return "";
-                if (icon.startsWith("/")) return icon;          // resolved file path
+                if (icon.startsWith("/")) return icon;
                 if (Quickshell.hasThemeIcon(icon)) return Quickshell.iconPath(icon);
                 return "";
             }
@@ -407,6 +266,163 @@ PanelWindow {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.launchApp(app)
             }
+        }
+    }
+
+    // ========================================================================
+    // BACKEND — Data properties
+    // ========================================================================
+    property string searchText: ""
+    property var appList: []  // loaded app objects: { name, icon, exec, id }
+
+    readonly property var filteredApps: (function() {
+        const list = root.appList || [];
+        const search = root.searchText.toLowerCase();
+        if (search === "") return list;
+        const result = [];
+        for (let i = 0; i < list.length; ++i) {
+            const a = list[i];
+            if (a && a.name && a.name.toLowerCase().includes(search)) {
+                result.push(a);
+            }
+        }
+        return result;
+    })()
+
+    // ========================================================================
+    // BACKEND — Logic functions
+    // ========================================================================
+    function loadApplications() {
+        if (appScanner) {
+            console.log("AppLauncherLeft: starting scanner process");
+            appScanner.running = true;
+        } else {
+            console.log("AppLauncherLeft: appScanner not available");
+            root.appList = [];
+        }
+    }
+
+    function launchApp(app) {
+        if (!app) return;
+        if (app.exec) {
+            const cmd = app.exec.replace(/%[fFuUdDnNickvm]/g, "").trim();
+            if (cmd) {
+                console.log("AppLauncherLeft: launching", cmd);
+                Quickshell.execDetached(["sh", "-c", cmd]);
+            }
+        }
+        root.visible = false;
+    }
+
+    // ========================================================================
+    // BACKEND — IPC handler (qs ipc call appLauncher toggle|show|hide)
+    // ========================================================================
+    IpcHandler {
+        id: ipcHandler
+        target: "appLauncher"
+        enabled: true
+        Component.onCompleted: {
+            console.log("AppLauncherLeft: IpcHandler registered, target=appLauncher");
+            console.log("AppLauncherLeft: IpcHandler functions registered: toggle, show, hide");
+        }
+
+        function toggle() {
+            console.log("AppLauncherLeft: IPC toggle() called, current visible=", root.visible);
+            if (root.visible) {
+                root.visible = false;
+            } else {
+                root.visible = true;
+            }
+            console.log("AppLauncherLeft: IPC toggle() new visible=", root.visible);
+        }
+
+        function show() {
+            console.log("AppLauncherLeft: IPC show() called");
+            root.visible = true;
+        }
+
+        function hide() {
+            console.log("AppLauncherLeft: IPC hide() called");
+            root.visible = false;
+        }
+    }
+
+    // ========================================================================
+    // BACKEND — Process: scan .desktop files
+    // ========================================================================
+    Process {
+        id: appScanner
+        command: ["/home/oreo/.local/bin/scan-desktop-apps"]
+        workingDirectory: "/home/oreo"
+
+        stdout: StdioCollector {
+            id: appScannerCollector
+            waitForEnd: true
+        }
+
+        onStarted: {
+            console.log("AppLauncherLeft: scanner process started");
+        }
+
+        onExited: function(exitCode) {
+            console.log("AppLauncherLeft: scanner process exited");
+            console.log("AppLauncherLeft: scanner output length:", appScannerCollector.text ? appScannerCollector.text.length : 0);
+            if (appScannerCollector.text && appScannerCollector.text.length > 0) {
+                console.log("AppLauncherLeft: scanner output preview:", appScannerCollector.text.substring(0, 200));
+                try {
+                    const parsed = JSON.parse(appScannerCollector.text);
+                    const apps = [];
+                    for (let i = 0; i < parsed.length; ++i) {
+                        const app = parsed[i];
+                        apps.push({
+                            name: app.name || "Unknown",
+                            icon: app.icon || "application-x-executable",
+                            exec: app.exec || "",
+                            id: app.id || ""
+                        });
+                    }
+                    apps.sort(function(a, b) {
+                        return (a.name || "").localeCompare(b.name || "");
+                    });
+                    console.log("AppLauncherLeft: loaded", apps.length, "applications from script");
+                    root.appList = apps;
+                } catch (e) {
+                    console.log("AppLauncherLeft: failed to parse scanner output:", e);
+                    console.log("AppLauncherLeft: raw output:", appScannerCollector.text);
+                    root.appList = [];
+                }
+            } else {
+                console.log("AppLauncherLeft: scanner output empty");
+                root.appList = [];
+            }
+        }
+    }
+
+    // ========================================================================
+    // BACKEND — Lifecycle & window events
+    // ========================================================================
+    Component.onCompleted: {
+        console.log("AppLauncherLeft: component loaded, visible=", visible);
+    }
+
+    HyprlandFocusGrab {
+        id: focusGrab
+        windows: [root]
+        onCleared: {
+            root.visible = false;
+        }
+    }
+
+    onVisibleChanged: {
+        console.log("AppLauncherLeft: visible changed to", visible);
+        if (visible) {
+            focusGrab.active = true;
+            searchField.text = "";
+            root.searchText = "";
+            loadApplications();
+            Qt.callLater(function() { searchField.forceActiveFocus(); });
+        } else {
+            focusGrab.active = false;
         }
     }
 }
