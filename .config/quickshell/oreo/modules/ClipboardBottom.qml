@@ -196,7 +196,7 @@ PanelWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: 16
+        radius: Theme.panelRadius
         clip: true
         color: Theme.bg
         border.width: 1
@@ -278,7 +278,7 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.topMargin: 2
                 anchors.bottomMargin: 2
-                radius: 8
+                radius: Theme.itemRadius
                 color: mouseArea.containsMouse ? Theme.surface : "transparent"
                 border.width: 1
                 border.color: Theme.border

@@ -15,6 +15,12 @@ Singleton {
     readonly property int pillPadding: 14
     readonly property int itemSpacing: 6
 
+    // Panel corner radii (convex / rounded out = "red out", consistent across all panels)
+    readonly property int panelRadius: 16
+    readonly property int cardRadius: 10
+    readonly property int itemRadius: 8
+    readonly property int buttonRadius: 6
+
     // Workspaces (dots)
     readonly property int workspaceDotSize: 6
     readonly property int workspaceActiveWidth: 16

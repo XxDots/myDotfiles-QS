@@ -80,7 +80,7 @@ PopupWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: 12
+        radius: Theme.panelRadius
         color: Theme.surface
         border.width: 1
         border.color: Theme.border

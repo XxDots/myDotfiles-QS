@@ -190,8 +190,7 @@ PanelWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        // Rounded only on right side (top-right & bottom-right)
-        radius: 0
+        radius: Theme.panelRadius
         clip: true
         color: Theme.surface
         border.width: 0
@@ -230,7 +229,7 @@ PanelWindow {
                 font.pixelSize: Theme.fontSize
                 color: Theme.text
                 background: Rectangle {
-                    radius: 8
+                    radius: Theme.buttonRadius
                     color: Theme.bg
                     border.width: 1
                     border.color: focus ? Theme.accent : Theme.border
@@ -289,7 +288,7 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.topMargin: 1
                 anchors.bottomMargin: 1
-                radius: 8
+                radius: Theme.itemRadius
                 color: mouse.containsMouse ? Theme.bg : Theme.surface
                 border.width: 1
                 border.color: Theme.border

@@ -182,7 +182,7 @@ PopupWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: 12
+        radius: Theme.panelRadius
         color: Theme.surface
         border.width: 1
         border.color: Theme.border
@@ -198,7 +198,7 @@ PopupWindow {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 48
-            radius: 8
+            radius: Theme.cardRadius
             color: Theme.bg
             border.width: 1
             border.color: Theme.border
@@ -233,7 +233,7 @@ PopupWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: networksCard.implicitHeight
             visible: root.wifiDevice && Networking.wifiEnabled
-            radius: 8
+            radius: Theme.cardRadius
             color: Theme.bg
             border.width: 1
             border.color: Theme.border
@@ -279,7 +279,7 @@ PopupWindow {
                     visible: enterpriseNotice !== null
                     Layout.fillWidth: true
                     Layout.preferredHeight: 40
-                    radius: 6
+                    radius: Theme.itemRadius
                     color: Theme.warning
                     opacity: 0.15
                     border.width: 1
@@ -342,7 +342,7 @@ PopupWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: 60
             visible: !Networking.wifiEnabled
-            radius: 8
+            radius: Theme.cardRadius
             color: Theme.bg
             border.width: 1
             border.color: Theme.border
@@ -416,7 +416,7 @@ PopupWindow {
                 anchors.fill: parent
                 anchors.topMargin: 1
                 anchors.bottomMargin: 1
-                radius: 6
+                radius: Theme.itemRadius
                 color: isConnected ? Theme.accent : Theme.surface
                 border.width: isConnected ? 0 : 1
                 border.color: Theme.border
@@ -496,7 +496,7 @@ PopupWindow {
                         font.pixelSize: Theme.fontSize - 1
                         padding: 6
                         background: Rectangle {
-                            radius: 4
+                            radius: Theme.buttonRadius
                             color: isConnected ? "transparent" : (parent.highlighted ? Theme.accent : (isEnterprise ? Theme.warning : Theme.bg))
                             border.width: isConnected ? 1 : 0
                             border.color: Theme.border

@@ -34,7 +34,7 @@ Popup {
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: 10
+        radius: Theme.cardRadius
         color: Theme.surface
         border.width: 1
         border.color: Theme.border
@@ -66,7 +66,7 @@ Popup {
                 font.pixelSize: Theme.fontSize
                 color: Theme.text
                 background: Rectangle {
-                    radius: 6
+                    radius: Theme.buttonRadius
                     color: Theme.bg
                     border.width: 1
                     border.color: passwordField.focus ? Theme.accent : Theme.border
@@ -123,7 +123,7 @@ Popup {
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize - 1
                     background: Rectangle {
-                        radius: 4
+                        radius: Theme.buttonRadius
                         color: enabled ? Theme.surface : Theme.border
                         border.width: 1
                         border.color: Theme.border
@@ -146,7 +146,7 @@ Popup {
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize - 1
                     background: Rectangle {
-                        radius: 4
+                        radius: Theme.buttonRadius
                         color: enabled ? Theme.accent : Theme.border
                         border.width: 0
                     }

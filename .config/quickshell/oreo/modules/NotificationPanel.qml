@@ -111,7 +111,7 @@ PanelWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: 12
+        radius: Theme.panelRadius
         clip: true
         color: Theme.bg
         border.width: 1
@@ -141,7 +141,7 @@ PanelWindow {
                 visible: NotificationService.unreadCount > 0
                 Layout.preferredWidth: unreadLabel.implicitWidth + 10
                 Layout.preferredHeight: 16
-                radius: 8
+                radius: Theme.itemRadius
                 color: Theme.accent
 
                 Text {
@@ -220,7 +220,7 @@ PanelWindow {
             onClicked: NotificationService.clearAll()
 
             background: Rectangle {
-                radius: 8
+                radius: Theme.cardRadius
                 color: parent.hovered ? Theme.surface : "transparent"
                 border.width: 1
                 border.color: Theme.border
@@ -254,7 +254,7 @@ PanelWindow {
             Rectangle {
                 id: card
                 anchors.fill: parent
-                radius: 8
+                radius: Theme.itemRadius
                 color: mouseArea.containsMouse ? Theme.border : Theme.surface
                 border.width: 1
                 border.color: delegateRoot.unread ? Theme.muted : Theme.border

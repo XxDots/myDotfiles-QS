@@ -70,7 +70,7 @@ PopupWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: 12
+        radius: Theme.panelRadius
         color: Theme.surface
         border.width: 1
         border.color: Theme.border
@@ -86,7 +86,7 @@ PopupWindow {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 48
-            radius: 8
+            radius: Theme.cardRadius
             color: Theme.bg
             border.width: 1
             border.color: Theme.border
@@ -120,7 +120,7 @@ PopupWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: devicesCard.implicitHeight
             visible: root.adapter && adapter.enabled
-            radius: 8
+            radius: Theme.cardRadius
             color: Theme.bg
             border.width: 1
             border.color: Theme.border
@@ -192,7 +192,7 @@ PopupWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: 60
             visible: !(root.adapter && adapter.enabled)
-            radius: 8
+            radius: Theme.cardRadius
             color: Theme.bg
             border.width: 1
             border.color: Theme.border
@@ -265,7 +265,7 @@ PopupWindow {
                 anchors.fill: parent
                 anchors.topMargin: 1
                 anchors.bottomMargin: 1
-                radius: 6
+                radius: Theme.itemRadius
                 color: isConnected ? Theme.accent : Theme.surface
                 border.width: isConnected ? 0 : 1
                 border.color: Theme.border
@@ -336,7 +336,7 @@ PopupWindow {
                         font.pixelSize: Theme.fontSize - 1
                         padding: 6
                         background: Rectangle {
-                            radius: 4
+                            radius: Theme.buttonRadius
                             color: isConnected ? "transparent" : (parent.highlighted ? Theme.accent : Theme.bg)
                             border.width: isConnected ? 1 : 0
                             border.color: Theme.border

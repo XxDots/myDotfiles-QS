@@ -21,7 +21,7 @@ RowLayout {
             Rectangle {
                 id: bg
                 anchors.fill: parent
-                radius: 6
+                radius: Theme.buttonRadius
                 color: mouse.containsMouse ? Theme.surface : "transparent"
                 border.width: 1
                 border.color: "transparent"
