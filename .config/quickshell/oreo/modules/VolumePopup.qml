@@ -31,7 +31,6 @@ PopupWindow {
     color: "transparent"
 
     readonly property var sink: Pipewire.defaultAudioSink
-    readonly property real volume: (audio && audio.volume !== undefined) ? audio.volume : 0
     readonly property bool muted: (audio && audio.muted !== undefined) ? audio.muted : false
 
     function iconFor(value, isMuted) {
@@ -74,7 +73,7 @@ PopupWindow {
             Item { Layout.fillWidth: true }
 
             Text {
-                text: Math.round(root.volume * 100) + "%"
+                text: Math.round((root.audio ? root.audio.volume : 0) * 100) + "%"
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize
                 font.bold: true
@@ -85,7 +84,7 @@ PopupWindow {
         // Icon
         Text {
             Layout.alignment: Qt.AlignHCenter
-            text: root.iconFor(root.volume, root.muted)
+            text: root.iconFor(root.audio ? root.audio.volume : 0, root.muted)
             font.family: Theme.fontFamily
             font.pixelSize: Theme.iconSize + 8
             color: root.muted ? Theme.muted : Theme.text
@@ -97,14 +96,15 @@ PopupWindow {
             spacing: 8
 
             Slider {
+                id: volumeSlider
                 Layout.fillWidth: true
                 from: 0
                 to: 100
-                value: Math.round(root.volume * 100)
+                Component.onCompleted: {
+                    if (root.audio) volumeSlider.value = Math.round(root.audio.volume * 100);
+                }
                 onValueChanged: {
-                    if (root.audio) {
-                        root.audio.volume = value / 100;
-                    }
+                    if (root.audio) root.audio.volume = value / 100;
                 }
             }
 
