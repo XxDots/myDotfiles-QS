@@ -115,6 +115,7 @@ PanelWindow {
             Tray {}
             Volume { panelWindow: root }
             Network { panelWindow: root }
+            NotificationBell { panel: notificationPanel }
             Bluetooth { panelWindow: root }
             Battery { panelWindow: root }
         }
@@ -129,6 +130,12 @@ PanelWindow {
     // Clipboard Bottom Panel (overlay, triggered by Super+V)
     ClipboardBottom {
         id: clipboardBottom
+        screen: root.screen
+    }
+
+    // Notification History Panel (bottom-right, triggered by Super+N)
+    NotificationPanel {
+        id: notificationPanel
         screen: root.screen
     }
 }

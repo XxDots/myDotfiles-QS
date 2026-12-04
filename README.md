@@ -12,6 +12,7 @@ A floating "dynamic island" style bar for Hyprland + Quickshell featuring:
   - Network: WiFi popup with toggle, network list, connect/disconnect, password prompt
   - Battery: percentage + status
   - System tray
+  - Notification bell with unread badge
   - Active window title
 - **Fullscreen auto-hide** — bar hides when any window is fullscreen
 - **Font** — MesloLGL Nerd Font
@@ -67,6 +68,8 @@ end)
 - **WiFi popup**: toggle WiFi, scan, connect/disconnect, enter password for new networks
 - **Super + A** → toggle the app launcher sidebar (left)
 - **Super + V** → toggle the clipboard history panel (bottom center)
+- **Super + N** → toggle the notification history panel (bottom right)
+- **Click the bell** → toggle the notification panel; click a notification to mark it read and open its app
 
 ## Configuration
 
