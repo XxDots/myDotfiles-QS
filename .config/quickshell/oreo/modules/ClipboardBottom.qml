@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Hyprland._GlobalShortcuts
 import Quickshell.Io
 import Quickshell.Wayland._WlrLayerShell
 
@@ -29,8 +28,8 @@ PanelWindow {
     visible: false
     color: "transparent"
 
-    // Layer shell configuration - use Background layer like AppLauncherLeft
-    WlrLayershell.layer: WlrLayer.Background
+    // Layer shell configuration - Overlay so the panel is above normal windows
+    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-clipboard"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.focusable: true
@@ -38,30 +37,6 @@ PanelWindow {
     WlrLayershell.margins.bottom: 8
     WlrLayershell.margins.left: root.screen ? (root.screen.width - panelWidth) / 2 : 0
     WlrLayershell.margins.right: root.screen ? (root.screen.width - panelWidth) / 2 : 0
-
-    // Global shortcut: Super + V to toggle (bound in Hyprland config)
-    GlobalShortcut {
-        id: toggleShortcut
-        name: "Toggle Clipboard"
-        appid: "quickshell-clipboard"
-        triggerDescription: "SUPER + V"
-        onPressed: {
-            console.log("ClipboardBottom: GlobalShortcut fired, toggling visible");
-            root.visible = !root.visible;
-        }
-    }
-
-    // Global shortcut: Super + B to toggle (for testing)
-    GlobalShortcut {
-        id: toggleShortcutB
-        name: "Toggle Clipboard (B)"
-        appid: "quickshell-clipboard"
-        triggerDescription: "SUPER + B"
-        onPressed: {
-            console.log("ClipboardBottom: GlobalShortcut B fired, toggling visible");
-            root.visible = !root.visible;
-        }
-    }
 
     // IPC handler for external toggle (via qs ipc call)
     IpcHandler {
@@ -98,6 +73,13 @@ PanelWindow {
         }
     }
 
+    // Close on Escape while the panel has focus
+    Shortcut {
+        sequence: "Escape"
+        context: Qt.ApplicationShortcut
+        onActivated: root.visible = false
+    }
+
     // Process for loading clipboard history from cliphist
     Process {
         id: cliphistProcess
@@ -113,7 +95,7 @@ PanelWindow {
             console.log("ClipboardBottom: cliphist process started");
         }
 
-        onExited: {
+        onExited: function(exitCode) {
             console.log("ClipboardBottom: cliphist process exited, exit code:", exitCode);
             console.log("ClipboardBottom: cliphist output length:", cliphistCollector.text ? cliphistCollector.text.length : 0);
             if (cliphistCollector.text && cliphistCollector.text.length > 0) {
@@ -144,6 +126,28 @@ PanelWindow {
         }
     }
 
+    // Reusable processes for item actions
+    Process {
+        id: pasteProcess
+        workingDirectory: "/home/oreo"
+    }
+
+    Process {
+        id: deleteProcess
+        workingDirectory: "/home/oreo"
+        onExited: function(exitCode) {
+            root.loadClipboardHistory();
+        }
+    }
+
+    Process {
+        id: wipeProcess
+        workingDirectory: "/home/oreo"
+        onExited: function(exitCode) {
+            root.loadClipboardHistory();
+        }
+    }
+
     onVisibleChanged: {
         console.log("ClipboardBottom: visible changed to", visible, "screen:", root.screen);
         if (visible) {
@@ -171,26 +175,22 @@ PanelWindow {
 
     function pasteItem(item) {
         if (!item) return;
-        // Copy to clipboard using wl-copy via shell
-        const shellProcess = Qt.createQmlObject('import Quickshell.Io; Process {}', root);
-        if (shellProcess) {
-            const escapedContent = item.fullContent.replace(/'/g, "'\\''");
-            shellProcess.command = ["sh", "-c", "printf '%s' '" + escapedContent + "' | wl-copy"];
-            shellProcess.workingDirectory = "/home/oreo";
-            shellProcess.startDetached();
-        }
+        // Restore the item's original content from cliphist and put it on the clipboard.
+        // Using the item id avoids re-encoding preview text and preserves binary content.
+        pasteProcess.command = ["sh", "-c", "cliphist decode " + item.id + " | wl-copy"];
+        pasteProcess.running = true;
         root.visible = false;
     }
 
     function deleteItem(item) {
         if (!item) return;
-        const process = Qt.createQmlObject('import Quickshell.Io; Process {}', root);
-        if (process) {
-            process.command = ["cliphist", "delete", item.id];
-            process.workingDirectory = "/home/oreo";
-            process.startDetached();
-        }
-        loadClipboardHistory();
+        // `cliphist delete` reads the id from stdin, not from argv.
+        deleteProcess.command = ["sh", "-c", "printf '%s' " + item.id + " | cliphist delete"];
+        deleteProcess.running = true;
+    }
+
+    function clearHistory() {
+        wipeProcess.running = true;
     }
 
     Rectangle {
@@ -234,15 +234,7 @@ PanelWindow {
                     font.pixelSize: Theme.iconSize
                     color: Theme.muted
                 }
-                onClicked: {
-                    const process = Qt.createQmlObject('import Quickshell.Io; Process {}', root);
-                    if (process) {
-                        process.command = ["cliphist", "wipe"];
-                        process.workingDirectory = "/home/oreo";
-                        process.startDetached();
-                    }
-                    loadClipboardHistory();
-                }
+                onClicked: root.clearHistory()
                 ToolTip { text: "Clear all history" }
             }
         }
@@ -292,6 +284,14 @@ PanelWindow {
                 border.color: Theme.border
             }
 
+            MouseArea {
+                id: mouseArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.pasteItem(itemData)
+            }
+
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 12
@@ -336,14 +336,6 @@ PanelWindow {
                     onClicked: root.deleteItem(itemData)
                     ToolTip { text: "Delete from history" }
                 }
-            }
-
-            MouseArea {
-                id: mouseArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.pasteItem(itemData)
             }
         }
     }

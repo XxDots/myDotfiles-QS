@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Hyprland._GlobalShortcuts
 import Quickshell.Io
 import Quickshell.Wayland._WlrLayerShell
 
@@ -33,25 +32,11 @@ PanelWindow {
     visible: false
     color: "transparent"
 
-    // WlrLayershell configuration - use Background layer
-    WlrLayershell.layer: WlrLayer.Background
+    // Layer shell configuration - Overlay so the sidebar is above normal windows
+    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-applauncher"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.focusable: true
-
-    // Global shortcut: Super + A to toggle (triggered via Hyprland globalshortcut dispatcher)
-    GlobalShortcut {
-        id: toggleShortcut
-        name: "Toggle App Launcher"
-        appid: "quickshell-applauncher"
-        triggerDescription: "SUPER + A"
-        onPressed: {
-            console.log("AppLauncherLeft: GlobalShortcut fired, toggling visible");
-            Qt.callLater(function() {
-                root.visible = !root.visible;
-            });
-        }
-    }
 
     // IPC handler for external toggle (via qs ipc call)
     IpcHandler {
@@ -101,7 +86,7 @@ PanelWindow {
             console.log("AppLauncherLeft: scanner process started");
         }
         
-        onExited: {
+        onExited: function(exitCode) {
             console.log("AppLauncherLeft: scanner process exited");
             console.log("AppLauncherLeft: scanner output length:", appScannerCollector.text ? appScannerCollector.text.length : 0);
             if (appScannerCollector.text && appScannerCollector.text.length > 0) {
@@ -290,6 +275,14 @@ PanelWindow {
             height: 56
 
             property var app: modelData
+            readonly property string iconSource: {
+                const icon = app.icon || "";
+                if (icon === "") return "";
+                if (icon.startsWith("/")) return icon;          // resolved file path
+                if (Quickshell.hasThemeIcon(icon)) return Quickshell.iconPath(icon);
+                return "";
+            }
+            readonly property bool hasIcon: iconSource !== ""
 
             Rectangle {
                 id: itemBg
@@ -313,16 +306,27 @@ PanelWindow {
                 // App icon
                 Image {
                     id: appIcon
-                    source: app.icon || "application-x-executable"
+                    visible: delegateRoot.hasIcon
+                    source: delegateRoot.iconSource
                     sourceSize.width: Theme.iconSize
                     sourceSize.height: Theme.iconSize
                     fillMode: Image.PreserveAspectFit
                     smooth: true
                     Layout.preferredWidth: Theme.iconSize
                     Layout.preferredHeight: Theme.iconSize
-                    onStatusChanged: {
-                        if (status === Image.Error) source = "application-x-executable";
-                    }
+                }
+
+                // Fallback glyph when the theme has no icon for this app
+                Text {
+                    visible: !delegateRoot.hasIcon
+                    text: "󰀻"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.iconSize
+                    color: Theme.muted
+                    Layout.preferredWidth: Theme.iconSize
+                    Layout.preferredHeight: Theme.iconSize
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                 }
 
                 // App name

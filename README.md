@@ -52,7 +52,7 @@ Add to your Hyprland config (`~/.config/hypr/autostart.lua` or equivalent):
 ```lua
 local hl = require("hyprland")
 hl.on("hyprland.start", function()
-    hl.dsp.exec("qs -n -c oreo")
+    hl.dsp.exec_cmd("qs -n -c oreo")
 end)
 ```
 
@@ -65,6 +65,8 @@ end)
 - **Click Bluetooth** → toggle adapter
 - **Click network icon** → open WiFi popup (centered below bar)
 - **WiFi popup**: toggle WiFi, scan, connect/disconnect, enter password for new networks
+- **Super + A** → toggle the app launcher sidebar (left)
+- **Super + V** → toggle the clipboard history panel (bottom center)
 
 ## Configuration
 
