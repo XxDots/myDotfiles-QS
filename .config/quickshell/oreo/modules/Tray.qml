@@ -11,23 +11,36 @@ RowLayout {
     Repeater {
         model: SystemTray.items
 
-        delegate: Image {
-            id: icon
-
+        delegate: Item {
+            id: trayItem
             required property var modelData
 
-            source: modelData.icon
-            sourceSize.width: Theme.iconSize
-            sourceSize.height: Theme.iconSize
+            Layout.preferredWidth: Theme.iconSize + 8
+            Layout.preferredHeight: Theme.iconSize + 8
 
-            Layout.preferredWidth: Theme.iconSize
-            Layout.preferredHeight: Theme.iconSize
+            Rectangle {
+                id: bg
+                anchors.fill: parent
+                radius: 6
+                color: mouse.containsMouse ? Theme.surface : "transparent"
+                border.width: 1
+                border.color: "transparent"
+            }
 
-            fillMode: Image.PreserveAspectFit
-            smooth: true
+            Image {
+                id: icon
+                anchors.centerIn: parent
+                source: modelData.icon
+                sourceSize.width: Theme.iconSize
+                sourceSize.height: Theme.iconSize
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+            }
 
             MouseArea {
+                id: mouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: icon.modelData.activate()
             }

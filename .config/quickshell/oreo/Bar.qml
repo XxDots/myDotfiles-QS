@@ -112,10 +112,10 @@ PanelWindow {
             enabled: island.expanded
 
             Tray {}
-            Volume {}
+            Volume { panelWindow: root }
             Network { panelWindow: root }
-            Bluetooth {}
-            Battery {}
+            Bluetooth { panelWindow: root }
+            Battery { panelWindow: root }
         }
     }
 }

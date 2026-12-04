@@ -1,9 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Services.Pipewire
+import Quickshell.Hyprland
 
 Item {
     id: root
+
+    required property var panelWindow
 
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
@@ -16,6 +20,12 @@ Item {
     readonly property var audio: sink ? sink.audio : null
     readonly property real volume: audio ? audio.volume : 0
     readonly property bool muted: audio ? audio.muted : false
+
+    // Volume Popup
+    VolumePopup {
+        id: volumePopup
+        panelWindow: root.panelWindow
+    }
 
     function iconFor(value, isMuted) {
         if (isMuted || value <= 0.001)
@@ -62,8 +72,9 @@ Item {
         cursorShape: Qt.PointingHandCursor
 
         onClicked: {
-            if (root.audio)
-                root.audio.muted = !root.audio.muted;
+            if (root.audio) {
+                volumePopup.visible = !volumePopup.visible;
+            }
         }
 
         onWheel: function(wheel) {
