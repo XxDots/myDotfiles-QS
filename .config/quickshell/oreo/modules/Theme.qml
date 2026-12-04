@@ -11,8 +11,8 @@ Singleton {
 
     // Pills
     readonly property int pillHeight: barHeight
-    readonly property int pillRadius: 30
-    readonly property int pillPadding: 15
+    readonly property int pillRadius: 15
+    readonly property int pillPadding: 14
     readonly property int itemSpacing: 6
 
     // Workspaces (dots)
@@ -20,21 +20,21 @@ Singleton {
     readonly property int workspaceActiveWidth: 16
 
     // Dynamic island
-    readonly property int expandDuration: 200
-    readonly property int collapseDelay: 250
+    readonly property int expandDuration: 180
+    readonly property int collapseDelay: 220
     readonly property int islandGap: 8
     readonly property int dateGap: 6
 
     // Typography
     readonly property string fontFamily: "MesloLGL Nerd Font"
-    readonly property int fontSize: 10
-    readonly property int iconSize: 14
-    readonly property int titleMaxWidth: 150
+    readonly property int fontSize: 11
+    readonly property int iconSize: 15
+    readonly property int titleMaxWidth: 170
 
     // Colours
     readonly property color bg: "#0e0f13"
     readonly property color surface: "#15171d"
-    readonly property color border: "#1c1e26"
+    readonly property color border: "#20222b"
     readonly property color text: "#d7dae0"
     readonly property color muted: "#8a8f98"
     readonly property color workspaceDot: "#d7dae0"

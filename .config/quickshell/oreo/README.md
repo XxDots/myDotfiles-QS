@@ -58,7 +58,7 @@ yang tampil; saat di-hover seluruh modul muncul.
 |-------|-------|
 | `bg` | `#0e0f13` |
 | `surface` | `#15171d` |
-| `border` | `#1c1e26` |
+| `border` | `#20222b` |
 | `text` | `#d7dae0` |
 | `muted` | `#8a8f98` |
 | `accent` | `#7aa2f7` |
@@ -111,6 +111,7 @@ yang tampil; saat di-hover seluruh modul muncul.
 - `modules/NotificationService.qml` — D-Bus notification server + riwayat
 - `modules/NotificationBell.qml` — ikon lonceng + badge di bar
 - `modules/Theme.qml` — warna dan ukuran tema
+- `modules/Pill.qml` — pill bar (radius `Theme.pillRadius`, hover `surface`/`bg`)
 
 ## Screenshot
 
