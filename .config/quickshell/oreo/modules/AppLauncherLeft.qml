@@ -9,19 +9,20 @@ PopupWindow {
 
     property var panelWindow
 
-    implicitWidth: 280
-    implicitHeight: 560
+    // Fixed width, height fills screen or panel height
+    implicitWidth: 240
+    implicitHeight: root.panelWindow ? root.panelWindow.height : 700
 
-    // Anchor to left side of panel window, vertically centered
+    // Anchor to left edge of screen/panel window, full height
     anchor.window: root.panelWindow
     anchor.item: root.panelWindow ? root.panelWindow.contentItem : undefined
     anchor.rect: root.panelWindow ? Qt.rect(
         0,
-        (root.panelWindow.height - height) / 2,
+        0,
         width,
-        height
+        root.panelWindow.height
     ) : Qt.rect(0, 0, 1, 1)
-    anchor.edges: Edges.Left | Edges.VerticalCenter
+    anchor.edges: Edges.Left | Edges.Top | Edges.Bottom
     anchor.gravity: Edges.Right
 
     grabFocus: true
@@ -41,7 +42,7 @@ PopupWindow {
             focusGrab.active = true;
             searchField.text = "";
             root.searchText = "";
-            currentCategory = "All";
+            loadApplications();
             Qt.callLater(function() { searchField.forceActiveFocus(); });
         } else {
             focusGrab.active = false;
@@ -50,112 +51,109 @@ PopupWindow {
 
     // --- Search ---
     property string searchText: ""
-    property string currentCategory: "All"
+    property var appList: []  // loaded app objects: { name, icon, exec, id }
 
-    // --- Apps Model ---
-    readonly property var allApps: Quickshell.desktopEntries ? Quickshell.desktopEntries.applications : null
+    // Load applications from .desktop files
+    function loadApplications() {
+        const apps = [];
+        const dirs = [
+            "/usr/share/applications",
+            Qt.platform.os === "linux" ? (Qt.applicationName || "") : "",
+            "/home/" + (Qt.platform.os === "linux" ? "oreo" : "") + "/.local/share/applications"
+        ];
 
-    // Filtered apps based on search + category
-    readonly property var filteredApps: (function() {
-        if (!allApps) return [];
-        const result = [];
-        const search = searchText.toLowerCase();
-        const cat = currentCategory;
-        for (let i = 0; i < allApps.length; ++i) {
-            const entry = allApps[i];
-            if (!entry || entry.noDisplay) continue;
-            const name = (entry.name || "").toLowerCase();
-            const generic = (entry.genericName || "").toLowerCase();
-            const comment = (entry.comment || "").toLowerCase();
-            if (search !== "" && !name.includes(search) && !generic.includes(search) && !comment.includes(search))
-                continue;
-            // Simple category heuristic based on name/desktop id
-            if (cat !== "All") {
-                const id = (entry.id || "").toLowerCase();
-                const lowerName = name;
-                let match = false;
-                switch (cat) {
-                case "System":
-                    match = id.includes("settings") || id.includes("system") || id.includes("control") ||
-                            lowerName.includes("settings") || lowerName.includes("system");
-                    break;
-                case "Internet":
-                    match = id.includes("firefox") || id.includes("chromium") || id.includes("browser") ||
-                            id.includes("network") || lowerName.includes("browser") || lowerName.includes("network");
-                    break;
-                case "Multimedia":
-                    match = id.includes("vlc") || id.includes("mpv") || id.includes("audacious") ||
-                            id.includes("media") || id.includes("audio") || id.includes("video") ||
-                            lowerName.includes("vlc") || lowerName.includes("media");
-                    break;
-                case "Graphics":
-                    match = id.includes("gimp") || id.includes("inkscape") || id.includes("image") ||
-                            id.includes("graphics") || lowerName.includes("gimp") || lowerName.includes("image");
-                    break;
-                case "Office":
-                    match = id.includes("libreoffice") || id.includes("writer") || id.includes("calc") ||
-                            id.includes("impress") || id.includes("office") || lowerName.includes("office");
-                    break;
+        // Use Quickshell's DesktopEntries if available
+        if (Quickshell.desktopEntries && Quickshell.desktopEntries.applications) {
+            const entries = Quickshell.desktopEntries.applications;
+            for (let i = 0; i < entries.length; ++i) {
+                const e = entries[i];
+                if (e && !e.noDisplay) {
+                    apps.push({
+                        name: e.name || e.id || "Unknown",
+                        icon: e.icon || "application-x-executable",
+                        exec: e.execString || e.command || "",
+                        id: e.id || ""
+                    });
                 }
-                if (!match) continue;
             }
-            result.push(entry);
+        } else {
+            // Fallback: scan manually (simplified - limited in pure QML)
+            // Note: Full .desktop parsing requires C++ or external tool.
+            // For now rely on Quickshell API.
         }
-        return result;
-    })()
 
-    function launchApp(entry) {
-        if (!entry) return;
-        if (entry.execute) {
-            entry.execute();
-        } else if (entry.execString) {
-            Quickshell.execDetached(entry.execString.split(" "));
+        // Sort by name
+        apps.sort(function(a, b) {
+            return (a.name || "").localeCompare(b.name || "");
+        });
+
+        root.appList = apps;
+    }
+
+    function launchApp(app) {
+        if (!app) return;
+        if (app.exec) {
+            // Parse exec string - remove field codes like %f %u etc
+            const cmd = app.exec.replace(/%[fFuUdDnNickvm]/g, "").trim();
+            if (cmd) {
+                Quickshell.execDetached(["sh", "-c", cmd]);
+            }
         }
         root.visible = false;
     }
 
+    readonly property var filteredApps: (function() {
+        const list = root.appList || [];
+        const search = searchText.toLowerCase();
+        if (search === "") return list;
+        const result = [];
+        for (let i = 0; i < list.length; ++i) {
+            const a = list[i];
+            if (a && a.name && a.name.toLowerCase().includes(search)) {
+                result.push(a);
+            }
+        }
+        return result;
+    })()
+
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: 12
+        // Rounded only on right side to blend with center
+        radius: 0
+        clip: true
         color: Theme.surface
-        border.width: 1
-        border.color: Theme.border
+        border.width: 0
+    }
+
+    // Right-side rounded edge overlay
+    Rectangle {
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: 12
+        color: Theme.surface
+        // Rounded on top-right and bottom-right
+        radius: 0
+        clip: true
     }
 
     ColumnLayout {
         id: content
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 10
+        anchors.margins: 8
+        spacing: 6
 
-        // Header: App Launcher title
+        // Search bar (optional, compact)
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 32
-            spacing: 8
-
-            Text {
-                text: "App Launcher"
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize + 2
-                font.bold: true
-                color: Theme.text
-            }
-
-            Item { Layout.fillWidth: true }
-        }
-
-        // Search bar
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 40
+            Layout.preferredHeight: 44
             spacing: 8
 
             TextField {
                 id: searchField
                 Layout.fillWidth: true
-                placeholderText: "Search applications..."
+                placeholderText: "Search..."
                 text: root.searchText
                 onTextChanged: {
                     if (text !== root.searchText) root.searchText = text;
@@ -164,51 +162,16 @@ PopupWindow {
                 font.pixelSize: Theme.fontSize
                 color: Theme.text
                 background: Rectangle {
-                    radius: 6
+                    radius: 8
                     color: Theme.bg
                     border.width: 1
                     border.color: focus ? Theme.accent : Theme.border
                 }
-                leftPadding: 8
-                rightPadding: 8
-                topPadding: 10
-                bottomPadding: 10
+                leftPadding: 10
+                rightPadding: 10
+                topPadding: 8
+                bottomPadding: 8
                 selectByMouse: true
-            }
-        }
-
-        // Category chips
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 32
-            spacing: 6
-
-            Repeater {
-                model: ["All", "System", "Internet", "Multimedia", "Graphics", "Office"]
-                Button {
-                    text: modelData
-                    flat: true
-                    highlighted: root.currentCategory === modelData
-                    onClicked: root.currentCategory = modelData
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize - 1
-                    leftPadding: 6
-                    rightPadding: 6
-                    topPadding: 4
-                    bottomPadding: 4
-                    background: Rectangle {
-                        radius: 4
-                        color: root.currentCategory === modelData ? Theme.accent : Theme.surface
-                        border.width: root.currentCategory === modelData ? 0 : 1
-                        border.color: Theme.border
-                    }
-                    contentItem: Text {
-                        text: parent.text
-                        color: root.currentCategory === modelData ? Theme.accentText : Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                    }
-                }
             }
         }
 
@@ -240,13 +203,10 @@ PopupWindow {
 
         Item {
             id: delegateRoot
-            width: ListView.view ? ListView.view.width : 280
-            height: 52
+            width: ListView.view ? ListView.view.width : 224
+            height: 56
 
-            property var entry: modelData
-
-            readonly property string iconName: entry ? entry.icon : ""
-            readonly property string displayName: entry ? (entry.name || entry.id || "Unknown") : ""
+            property var app: modelData
 
             Rectangle {
                 id: itemBg
@@ -261,16 +221,16 @@ PopupWindow {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 12
+                anchors.leftMargin: 14
                 anchors.topMargin: 8
-                anchors.rightMargin: 12
+                anchors.rightMargin: 14
                 anchors.bottomMargin: 8
                 spacing: 12
 
                 // App icon
                 Image {
                     id: appIcon
-                    source: iconName || "application-x-executable"
+                    source: app.icon || "application-x-executable"
                     sourceSize.width: Theme.iconSize
                     sourceSize.height: Theme.iconSize
                     fillMode: Image.PreserveAspectFit
@@ -285,7 +245,7 @@ PopupWindow {
                 // App name
                 Text {
                     Layout.fillWidth: true
-                    text: displayName
+                    text: app.name
                     elide: Text.ElideRight
                     color: Theme.text
                     font.family: Theme.fontFamily
@@ -298,7 +258,7 @@ PopupWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.launchApp(entry)
+                onClicked: root.launchApp(app)
             }
         }
     }
