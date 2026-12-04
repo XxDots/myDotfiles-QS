@@ -123,6 +123,6 @@ PanelWindow {
     // App Launcher Left Side Panel (overlay, triggered by super+A)
     AppLauncherLeft {
         id: appLauncherLeft
-        panelWindow: root
+        screen: root.screen
     }
 }

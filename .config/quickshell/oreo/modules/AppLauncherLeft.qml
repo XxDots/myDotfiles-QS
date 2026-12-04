@@ -4,34 +4,41 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Hyprland._GlobalShortcuts
+import Quickshell.Io
+import Quickshell.Wayland._WlrLayerShell
 
-PopupWindow {
+PanelWindow {
     id: root
 
-    property var panelWindow
+    property var screen
 
     // Fixed width, height fills screen
     property int panelWidth: 240
     implicitWidth: panelWidth
-    implicitHeight: root.panelWindow ? root.panelWindow.height : 768
+    implicitHeight: root.screen ? root.screen.height : 768
 
-    // Anchor to left edge of screen/panel window, full height
-    anchor.window: root.panelWindow
-    anchor.item: root.panelWindow ? root.panelWindow.contentItem : undefined
-    anchor.rect: root.panelWindow ? Qt.rect(
-        0,
-        0,
-        panelWidth,
-        root.panelWindow.height
-    ) : Qt.rect(0, 0, 240, 768)
-    anchor.edges: Edges.Left
-    anchor.gravity: Edges.Right | Edges.Top | Edges.Bottom
+    // PanelWindow configuration for left sidebar
+    exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore
+    anchors.left: true
+    anchors.top: true
+    anchors.bottom: true
+    margins.top: 0
+    margins.left: 0
+    margins.bottom: 0
+    margins.right: 0
+    aboveWindows: true
 
-    grabFocus: true
     visible: false
     color: "transparent"
 
-    // Global shortcut: Super + A to toggle
+    // Override layer to "overlay" to sit above top-layer panels (bar)
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-applauncher"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.focusable: true
+
+    // Global shortcut: Super + A to toggle (bound in Hyprland config)
     GlobalShortcut {
         id: toggleShortcut
         name: "Toggle App Launcher"
@@ -39,6 +46,34 @@ PopupWindow {
         onPressed: {
             console.log("AppLauncherLeft: shortcut fired, toggling visible");
             root.visible = !root.visible;
+        }
+    }
+
+    // IPC handler for external toggle (via qs ipc call)
+    IpcHandler {
+        id: ipcHandler
+        target: "appLauncher"
+        enabled: true
+        Component.onCompleted: {
+            console.log("AppLauncherLeft: IpcHandler registered, target=appLauncher");
+            console.log("AppLauncherLeft: IpcHandler functions registered: toggle, show, hide");
+        }
+        
+        // Define callable functions
+        function toggle() {
+            console.log("AppLauncherLeft: IPC toggle() called, current visible=", root.visible);
+            root.visible = !root.visible;
+            console.log("AppLauncherLeft: IPC toggle() new visible=", root.visible);
+        }
+        
+        function show() {
+            console.log("AppLauncherLeft: IPC show() called");
+            root.visible = true;
+        }
+        
+        function hide() {
+            console.log("AppLauncherLeft: IPC hide() called");
+            root.visible = false;
         }
     }
 
