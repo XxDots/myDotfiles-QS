@@ -125,4 +125,10 @@ PanelWindow {
         id: appLauncherLeft
         screen: root.screen
     }
+
+    // Clipboard Bottom Panel (overlay, triggered by Super+V)
+    ClipboardBottom {
+        id: clipboardBottom
+        screen: root.screen
+    }
 }
