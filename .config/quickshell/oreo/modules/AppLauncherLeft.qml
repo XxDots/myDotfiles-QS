@@ -12,21 +12,20 @@ PanelWindow {
 
     property var screen
 
-    // Fixed width, height fills screen
+    // Fixed width, fixed height (not fullscreen) — matches Image 1 design
     property int panelWidth: 240
+    property int panelHeight: 420
     implicitWidth: panelWidth
-    implicitHeight: root.screen ? root.screen.height : 768
+    implicitHeight: panelHeight
 
-    // PanelWindow configuration for left sidebar - use PanelWindow anchors with negative top margin
-    // to compensate for bar's exclusiveZone (10) + bar's margins.top (8) = 18px
+    // PanelWindow configuration for left sidebar — fixed height with top/bottom margins
     exclusiveZone: 0
     exclusionMode: ExclusionMode.Ignore
     anchors.left: true
     anchors.top: true
-    anchors.bottom: true
-    margins.top: -18
+    margins.top: 40
     margins.left: 0
-    margins.bottom: 0
+    margins.bottom: 40
     margins.right: 0
     aboveWindows: true
 
