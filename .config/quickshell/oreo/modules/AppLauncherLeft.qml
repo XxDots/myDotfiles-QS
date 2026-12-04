@@ -3,15 +3,17 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Hyprland._GlobalShortcuts
 
 PopupWindow {
     id: root
 
     property var panelWindow
 
-    // Fixed width, height fills screen or panel height
-    implicitWidth: 240
-    implicitHeight: root.panelWindow ? root.panelWindow.height : 700
+    // Fixed width, height fills screen
+    property int panelWidth: 240
+    implicitWidth: panelWidth
+    implicitHeight: root.panelWindow ? root.panelWindow.height : 768
 
     // Anchor to left edge of screen/panel window, full height
     anchor.window: root.panelWindow
@@ -19,15 +21,25 @@ PopupWindow {
     anchor.rect: root.panelWindow ? Qt.rect(
         0,
         0,
-        width,
+        panelWidth,
         root.panelWindow.height
-    ) : Qt.rect(0, 0, 1, 1)
-    anchor.edges: Edges.Left | Edges.Top | Edges.Bottom
-    anchor.gravity: Edges.Right
+    ) : Qt.rect(0, 0, 240, 768)
+    anchor.edges: Edges.Left
+    anchor.gravity: Edges.Right | Edges.Top | Edges.Bottom
 
     grabFocus: true
     visible: false
     color: "transparent"
+
+    // Global shortcut: Super + A to toggle
+    GlobalShortcut {
+        id: toggleShortcut
+        name: "Toggle App Launcher"
+        triggerDescription: "SUPER + A"
+        onPressed: {
+            root.visible = !root.visible;
+        }
+    }
 
     HyprlandFocusGrab {
         id: focusGrab
@@ -56,11 +68,6 @@ PopupWindow {
     // Load applications from .desktop files
     function loadApplications() {
         const apps = [];
-        const dirs = [
-            "/usr/share/applications",
-            Qt.platform.os === "linux" ? (Qt.applicationName || "") : "",
-            "/home/" + (Qt.platform.os === "linux" ? "oreo" : "") + "/.local/share/applications"
-        ];
 
         // Use Quickshell's DesktopEntries if available
         if (Quickshell.desktopEntries && Quickshell.desktopEntries.applications) {
@@ -76,10 +83,6 @@ PopupWindow {
                     });
                 }
             }
-        } else {
-            // Fallback: scan manually (simplified - limited in pure QML)
-            // Note: Full .desktop parsing requires C++ or external tool.
-            // For now rely on Quickshell API.
         }
 
         // Sort by name
@@ -87,6 +90,7 @@ PopupWindow {
             return (a.name || "").localeCompare(b.name || "");
         });
 
+        console.log("AppLauncherLeft: loaded", apps.length, "applications");
         root.appList = apps;
     }
 
@@ -96,6 +100,7 @@ PopupWindow {
             // Parse exec string - remove field codes like %f %u etc
             const cmd = app.exec.replace(/%[fFuUdDnNickvm]/g, "").trim();
             if (cmd) {
+                console.log("AppLauncherLeft: launching", cmd);
                 Quickshell.execDetached(["sh", "-c", cmd]);
             }
         }
@@ -119,23 +124,20 @@ PopupWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        // Rounded only on right side to blend with center
+        // Rounded only on right side (top-right & bottom-right)
         radius: 0
         clip: true
         color: Theme.surface
         border.width: 0
     }
 
-    // Right-side rounded edge overlay
+    // Right-side rounded edge overlay (top-right & bottom-right)
     Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: 12
         color: Theme.surface
-        // Rounded on top-right and bottom-right
-        radius: 0
-        clip: true
     }
 
     ColumnLayout {
@@ -144,7 +146,7 @@ PopupWindow {
         anchors.margins: 8
         spacing: 6
 
-        // Search bar (optional, compact)
+        // Search bar (compact)
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 44

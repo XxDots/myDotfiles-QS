@@ -117,24 +117,12 @@ PanelWindow {
             Network { panelWindow: root }
             Bluetooth { panelWindow: root }
             Battery { panelWindow: root }
-
-            // App Launcher toggle button
-            Button {
-                flat: true
-                contentItem: Text {
-                    text: "󰣆"
-                    color: Theme.text
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.iconSize
-                }
-                onClicked: appLauncherLeft.visible = !appLauncherLeft.visible
-            }
-
-            // App Launcher Left Side Panel
-            AppLauncherLeft {
-                id: appLauncherLeft
-                panelWindow: root
-            }
         }
+    }
+
+    // App Launcher Left Side Panel (overlay, triggered by super+A)
+    AppLauncherLeft {
+        id: appLauncherLeft
+        panelWindow: root
     }
 }
